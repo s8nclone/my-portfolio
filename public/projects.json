@@ -1,7 +1,7 @@
 {
   "amalacloud": {
     "title": "AmalaCloud",
-    "description": "Data and Finanacial management fintech platform.",
+    "description": "Data and financial management fintech platform.",
     "image": "amala",
     "technologies": [
       "ReactJs",
@@ -20,7 +20,7 @@
     "role": "Frontend Developer",
     "liveUrl": "https://amala.cloud",
     "githubUrl": "",
-    "overview": "Amala is a fintech/data infrastructure platform focused on identity verification, verified address services, and secure data-access APIs for emerging markets, particularly Nigeria The platform is also developer-first, exposing REST APIs for integration into financial systems and onboarding flows. One of it's core features is the AmalaCompare which enables users to compare financial products to make informed decisions. I built a significant part of the frontend of the platform using ReactJs, TypeScript and Tailwind, optimizing it for performance, and offline-first capability to ensure seamless user experience even in areas with poor connectivity. I also contributed to the backend codebase using C#, .NET Core and PostgreSQL.",
+    "overview": "Amala is a fintech/data infrastructure platform focused on identity verification, verified address services, and secure data-access APIs for emerging markets, particularly Nigeria. The platform is also developer-first, exposing REST APIs for integration into financial systems and onboarding flows. One of its core features is AmalaCompare, which enables users to compare financial products to make informed decisions. I built a significant part of the frontend of the platform using ReactJs, TypeScript and Tailwind, optimizing it for performance, and offline-first capability to ensure seamless user experience even in areas with poor connectivity. I also contributed to the backend codebase using C#, .NET Core and PostgreSQL.",
     "subProjects": [
       {
         "name": "AmalaCloud SP",
@@ -53,7 +53,7 @@
       "User authentication & authorizations"
     ],
     "implementation": "The whole platform functions in a microservices architecture. The frontend is built with ReactJs, TypeScript and Tailwind. Backend is built with C#, ASP.NET Core, Python and PostgreSQL. The frontend platforms are all hosted and managed on Google Cloud Platform (GCP). The backend services are all hosted and managed on Microsoft Azure using Docker and Kubernetes.",
-    "challenges": "The whole platfom was initially built as a monolithic application. It was time consuming to migrate to microservices. I had to refactor the whole frontend application to split it into microservices and also build new components to handle the new features we wanted to add. This was a challenging but rewarding experience.",
+    "challenges": "The whole platform was initially built as a monolithic application. It was time consuming to migrate to microservices. I had to refactor the whole frontend application to split it into microservices and also build new components to handle the new features we wanted to add. This was a challenging but rewarding experience.",
     "techStack": [
       {
         "name": "Frontend",

@@ -78,6 +78,12 @@ vi.mock("gsap", () => {
 			if (cb) cb();
 			return { revert: vi.fn() };
 		}),
+		matchMedia: vi.fn(() => ({
+			add: vi.fn((_query, cb) => {
+				if (cb) cb();
+			}),
+			revert: vi.fn(),
+		})),
 	};
 	return {
 		default: gsapMock,

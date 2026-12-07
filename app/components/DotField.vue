@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-	import { ref, onMounted, onUnmounted, watch } from "vue";
+	import { ref, onMounted, onUnmounted, watch, useId } from "vue";
 
 	interface Dot {
 		ax: number;
@@ -75,32 +75,58 @@
 	const svgRef = ref<SVGSVGElement | null>(null);
 	const glowRef = ref<SVGCircleElement | null>(null);
 
-	const glowId = `dot-field-glow-${Math.random().toString(36).slice(2, 9)}`;
+	const glowId = `dot-field-glow-${useId()}`;
 
 	let dots: Dot[] = [];
 	const mouse = { x: -9999, y: -9999, prevX: -9999, prevY: -9999, speed: 0 };
 	let rafId: number | null = null;
-	const size = { w: 0, h: 0, offsetX: 0, offsetY: 0 };
+	let cachedCtx: CanvasRenderingContext2D | null = null;
+	let cachedGrad: CanvasGradient | null = null;
+	const size = { w: 0, h: 0 };
 	let glowOpacity = 0;
 	let engagement = 0;
-	let speedInterval: any = null;
-	let resizeTimer: any = null;
+	let speedInterval: ReturnType<typeof setInterval> | null = null;
+	let resizeTimer: ReturnType<typeof setTimeout> | null = null;
 	let visibilityObserver: IntersectionObserver | null = null;
 	let isVisible = true;
+	let prefersReducedMotion = false;
 
 	const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
 	const TWO_PI = Math.PI * 2;
 
+	const rebuildGradient = () => {
+		if (!cachedCtx || size.w <= 0 || size.h <= 0) return;
+		const grad = cachedCtx.createLinearGradient(0, 0, size.w, size.h);
+		grad.addColorStop(0, props.gradientFrom);
+		grad.addColorStop(1, props.gradientTo);
+		cachedGrad = grad;
+	};
+
+	const drawStaticDots = () => {
+		if (!cachedCtx || size.w <= 0 || size.h <= 0) return;
+		cachedCtx.clearRect(0, 0, size.w, size.h);
+		if (cachedGrad) cachedCtx.fillStyle = cachedGrad;
+		const rad = props.dotRadius / 2;
+		cachedCtx.beginPath();
+		for (let i = 0; i < dots.length; i++) {
+			const d = dots[i];
+			if (!d) continue;
+			cachedCtx.moveTo(d.ax + rad, d.ay);
+			cachedCtx.arc(d.ax, d.ay, rad, 0, TWO_PI);
+		}
+		cachedCtx.fill();
+	};
+
 	const resize = () => {
-		clearTimeout(resizeTimer);
+		if (resizeTimer) clearTimeout(resizeTimer);
 		resizeTimer = setTimeout(doResize, 100);
 	};
 
 	const doResize = () => {
 		const canvas = canvasRef.value;
 		if (!canvas || !canvas.parentElement) return;
-		const ctx = canvas.getContext("2d", { alpha: true });
-		if (!ctx) return;
+		cachedCtx = canvas.getContext("2d", { alpha: true });
+		if (!cachedCtx) return;
 
 		const rect = canvas.parentElement.getBoundingClientRect();
 		const w = rect.width;
@@ -110,14 +136,14 @@
 		canvas.height = h * dpr;
 		canvas.style.width = `${w}px`;
 		canvas.style.height = `${h}px`;
-		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		cachedCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
 		size.w = w;
 		size.h = h;
-		size.offsetX = rect.left + window.scrollX;
-		size.offsetY = rect.top + window.scrollY;
 
+		rebuildGradient();
 		buildDots(w, h);
+		drawStaticDots();
 	};
 
 	const buildDots = (w: number, h: number) => {
@@ -140,8 +166,23 @@
 	};
 
 	const onMouseMove = (e: MouseEvent) => {
-		mouse.x = e.pageX - size.offsetX;
-		mouse.y = e.pageY - size.offsetY;
+		if (!isVisible || prefersReducedMotion) return;
+		const canvas = canvasRef.value;
+		if (!canvas) return;
+		const rect = canvas.getBoundingClientRect();
+		mouse.x = e.clientX - rect.left;
+		mouse.y = e.clientY - rect.top;
+
+		// Only wake the loop if cursor is near or inside the canvas bounds
+		const pad = props.cursorRadius;
+		if (
+			mouse.x >= -pad &&
+			mouse.x <= size.w + pad &&
+			mouse.y >= -pad &&
+			mouse.y <= size.h + pad
+		) {
+			startLoop();
+		}
 	};
 
 	const updateMouseSpeed = () => {
@@ -158,10 +199,11 @@
 
 	const tick = () => {
 		frameCount++;
-		const canvas = canvasRef.value;
-		if (!canvas) return;
-		const ctx = canvas.getContext("2d");
-		if (!ctx) return;
+		const ctx = cachedCtx;
+		if (!ctx) {
+			rafId = null;
+			return;
+		}
 
 		const { w, h } = size;
 		const t = frameCount * 0.02;
@@ -171,6 +213,7 @@
 		if (engagement < 0.001) engagement = 0;
 
 		glowOpacity += (engagement - glowOpacity) * 0.08;
+		if (glowOpacity < 0.001) glowOpacity = 0;
 
 		const glowEl = glowRef.value;
 		if (glowEl) {
@@ -180,17 +223,14 @@
 		}
 
 		ctx.clearRect(0, 0, w, h);
-
-		const grad = ctx.createLinearGradient(0, 0, w, h);
-		grad.addColorStop(0, props.gradientFrom);
-		grad.addColorStop(1, props.gradientTo);
-		ctx.fillStyle = grad;
+		if (cachedGrad) ctx.fillStyle = cachedGrad;
 
 		const cr = props.cursorRadius;
 		const crSq = cr * cr;
 		const rad = props.dotRadius / 2;
 		const isBulge = props.bulgeOnly;
 		const len = dots.length;
+		let anyMoving = false;
 
 		ctx.beginPath();
 
@@ -211,13 +251,22 @@
 					d.sy += (d.ay - Math.sin(angle) * push - d.sy) * 0.15;
 				} else {
 					const angle = Math.atan2(dy, dx);
-					const move = (500 / dist) * (mouse.speed * props.cursorForce);
+					const move = (500 / (dist || 1)) * (mouse.speed * props.cursorForce);
 					d.vx += Math.cos(angle) * -move;
 					d.vy += Math.sin(angle) * -move;
 				}
+				anyMoving = true;
 			} else if (isBulge) {
-				d.sx += (d.ax - d.sx) * 0.1;
-				d.sy += (d.ay - d.sy) * 0.1;
+				const diffX = d.ax - d.sx;
+				const diffY = d.ay - d.sy;
+				if (Math.abs(diffX) > 0.05 || Math.abs(diffY) > 0.05) {
+					d.sx += diffX * 0.1;
+					d.sy += diffY * 0.1;
+					anyMoving = true;
+				} else {
+					d.sx = d.ax;
+					d.sy = d.ay;
+				}
 			}
 
 			if (!isBulge) {
@@ -227,6 +276,9 @@
 				d.y = d.ay + d.vy;
 				d.sx += (d.x - d.sx) * 0.1;
 				d.sy += (d.y - d.sy) * 0.1;
+				if (Math.abs(d.sx - d.ax) > 0.05 || Math.abs(d.sy - d.ay) > 0.05) {
+					anyMoving = true;
+				}
 			}
 
 			let drawX = d.sx;
@@ -253,14 +305,23 @@
 
 		ctx.fill();
 
-		if (isVisible) {
+		const needsContinuous = props.waveAmplitude > 0 || props.sparkle;
+		const stillActive =
+			needsContinuous ||
+			anyMoving ||
+			engagement > 0.001 ||
+			glowOpacity > 0.001 ||
+			mouse.speed > 0.001;
+
+		if (isVisible && stillActive && !prefersReducedMotion) {
 			rafId = requestAnimationFrame(tick);
 		} else {
-			rafId = null;
+			stopLoop();
 		}
 	};
 
 	const startLoop = () => {
+		if (prefersReducedMotion) return;
 		if (!rafId) {
 			rafId = requestAnimationFrame(tick);
 		}
@@ -278,13 +339,20 @@
 			clearInterval(speedInterval);
 			speedInterval = null;
 		}
+		mouse.speed = 0;
 	};
 
 	onMounted(() => {
+		if (typeof window !== "undefined") {
+			prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		}
 		doResize();
 		window.addEventListener("resize", resize);
 		window.addEventListener("mousemove", onMouseMove, { passive: true });
-		startLoop();
+
+		if ((props.waveAmplitude > 0 || props.sparkle) && !prefersReducedMotion) {
+			startLoop();
+		}
 
 		if (typeof window !== "undefined" && "IntersectionObserver" in window && containerRef.value) {
 			visibilityObserver = new IntersectionObserver(
@@ -293,7 +361,9 @@
 					if (!entry) return;
 					isVisible = entry.isIntersecting;
 					if (isVisible) {
-						startLoop();
+						if ((props.waveAmplitude > 0 || props.sparkle) && !prefersReducedMotion) {
+							startLoop();
+						}
 					} else {
 						stopLoop();
 					}
@@ -307,14 +377,22 @@
 	onUnmounted(() => {
 		stopLoop();
 		visibilityObserver?.disconnect();
-		clearTimeout(resizeTimer);
+		if (resizeTimer) clearTimeout(resizeTimer);
 		window.removeEventListener("resize", resize);
 		window.removeEventListener("mousemove", onMouseMove);
 	});
 
 	watch([() => props.dotRadius, () => props.dotSpacing], () => {
 		const { w, h } = size;
-		if (w > 0 && h > 0) buildDots(w, h);
+		if (w > 0 && h > 0) {
+			buildDots(w, h);
+			drawStaticDots();
+		}
+	});
+
+	watch([() => props.gradientFrom, () => props.gradientTo], () => {
+		rebuildGradient();
+		drawStaticDots();
 	});
 </script>
 

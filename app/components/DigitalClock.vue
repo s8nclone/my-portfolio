@@ -1,13 +1,16 @@
 <template>
     <div class="clock-container">
         <div class="clock-wrapper">
-            <main id="clock-main"></main>
+            <div ref="clockMainRef" class="clock-main" role="timer" aria-label="Current local time"></div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-	import { onMounted, onBeforeUnmount } from "vue";
+	import { ref, onMounted, onBeforeUnmount } from "vue";
+
+	const clockMainRef = ref<HTMLElement | null>(null);
+	let tickTimer: ReturnType<typeof setTimeout> | null = null;
 
 	onMounted(() => {
 		const bars = [
@@ -20,7 +23,7 @@
 			["end", "bottom"],
 		];
 
-		const main = document.getElementById("clock-main");
+		const main = clockMainRef.value;
 		if (!main) return;
 
 		const addDigits = (number: number) => {
@@ -117,38 +120,25 @@
 		};
 
 		const initClock = () => {
-			let now = new Date();
-			let hours = now.getHours();
-			let minutes = now.getMinutes();
-			let seconds = now.getSeconds();
-
-			const numberHour = addDigits(hours);
+			const now = new Date();
+			const numberHour = addDigits(now.getHours());
 			addColon();
-			const numberMinute = addDigits(minutes);
+			const numberMinute = addDigits(now.getMinutes());
 			addColon();
-			const numberSecond = addDigits(seconds);
+			const numberSecond = addDigits(now.getSeconds());
 
-			let animationFrameId: number;
-			const update = () => {
-				now = new Date();
-				const newSeconds = now.getSeconds();
-				if (seconds !== newSeconds) {
-					hours = now.getHours();
-					minutes = now.getMinutes();
-					seconds = newSeconds;
-					numberHour.number = hours;
-					numberMinute.number = minutes;
-					numberSecond.number = seconds;
-				}
-				animationFrameId = requestAnimationFrame(update);
+			const scheduleNextTick = () => {
+				const delay = 1000 - (Date.now() % 1000) + 10;
+				tickTimer = setTimeout(() => {
+					const current = new Date();
+					numberHour.number = current.getHours();
+					numberMinute.number = current.getMinutes();
+					numberSecond.number = current.getSeconds();
+					scheduleNextTick();
+				}, delay);
 			};
-			update();
 
-			onBeforeUnmount(() => {
-				if (animationFrameId) {
-					cancelAnimationFrame(animationFrameId);
-				}
-			});
+			scheduleNextTick();
 		};
 
 		if (
@@ -160,6 +150,13 @@
 		}
 
 		initClock();
+	});
+
+	onBeforeUnmount(() => {
+		if (tickTimer !== null) {
+			clearTimeout(tickTimer);
+			tickTimer = null;
+		}
 	});
 </script>
 
@@ -186,7 +183,7 @@
 		font-size: 0.5vmin;
 	}
 
-	#clock-main {
+	.clock-main {
 		--s: 100%;
 		--l: 50%;
 		display: flex;
@@ -201,6 +198,13 @@
 		animation: hue-rotate 20s linear infinite;
 		translate: 0em 1em 10em;
 		transform-style: preserve-3d;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.clock-main {
+			animation: none;
+			color: hsl(142deg, 71%, 45%);
+		}
 	}
 
 	/* camera-pan 30s linear forwards infinite */

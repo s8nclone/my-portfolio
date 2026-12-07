@@ -52,3 +52,36 @@ export interface TableOfContentItem {
     text: string;
     level: number;
 }
+
+export interface SubProject {
+    name: string;
+    type: string;
+    description: string;
+    image?: string;
+}
+
+export interface TechStackCategory {
+    name: string;
+    items: string[];
+}
+
+export interface Project {
+    slug?: string;
+    title: string;
+    description: string;
+    image: string;
+    technologies: string[];
+    category: string | string[];
+    duration: string;
+    teamSize: string;
+    role: string;
+    liveUrl: string;
+    githubUrl: string;
+    overview: string;
+    subProjects?: SubProject[];
+    features: string[];
+    implementation: string;
+    challenges: string;
+    techStack: TechStackCategory[];
+    allowIframe?: boolean;
+}

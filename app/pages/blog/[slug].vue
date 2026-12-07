@@ -444,6 +444,7 @@
     import DotField from "~/components/DotField.vue";
     import DevToCommentItem from "~/components/DevToCommentItem.vue";
     import { useDevToArticle, useDevToComments } from "~/composables/useDevToArticles";
+    import { formatDate } from "~/utils/date";
     import type { TableOfContentItem } from "~/types";
 
     const route = useRoute();
@@ -471,15 +472,6 @@
             return;
         }
         readingProgress.value = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
-    };
-
-    const formatDate = (isoString?: string): string => {
-        if (!isoString) return "";
-        return new Date(isoString).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
     };
 
     // Slugify helper for headings without ID

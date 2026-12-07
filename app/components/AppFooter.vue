@@ -53,7 +53,7 @@
 							target="_blank"
 							rel="noreferrer noopener"
 							class="text-green-200 hover:scale-150 transition-all duration-300"
-							aria-label="devdotcom"
+							aria-label="DEV.to"
 						>
 							<img :src="dev" alt="" class="w-5 h-5" />
 						</a>

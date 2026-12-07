@@ -46,19 +46,19 @@
 						I'm a Software Engineer who loves building products that are fast, scalable, and genuinely enjoyable to use. My primary focus is frontend engineering with React, Next.js, and TypeScript, but I also enjoy working across the full stack with .NET, Node.js, cloud technologies, and system design, with experience spanning frontend architecture, backend services, cloud infrastructure, and product development.
 					</p>
 					<p class="text-green-900 dark:text-green-100 text-lg leading-relaxed mb-6">
-						I enjoy turning ideas into products, whether that's shipping features for growing companies, optimizing performance, designing APIs, or building side projects from scratch. One of my favorite parts of engineering is finding simple solutions to complex problems and creating experiences that users don't have to think twice about.
+						I enjoy turning ideas into products, whether that's shipping features for growing companies, optimizing performance, designing APIs, or building side projects from scratch. One of my favorite parts of engineering is finding simple solutions to complex problems and creating experiences that users feel, can relate to and definitely want more of.
 					</p>
 					<p class="text-green-900 dark:text-green-100 text-lg leading-relaxed mb-6">
-						Over the years, I've had the opportunity to work across fintech, SaaS, and event-tech products, helping teams turn ideas into reliable software that serves real users. Whether it's improving application performance, designing scalable systems, or crafting intuitive interfaces, I enjoy solving problems that sit at the intersection of technology, business, and user experience.
+						Over the years, I've had the opportunity to work across fintech, SaaS, edtech, agritech and event-tech products, helping teams turn ideas into reliable software that serves real users. Whether it's improving application performance, designing scalable systems, or crafting intuitive interfaces, I enjoy solving problems that sit at the intersection of technology, business, and user experience.
 					</p>
 					<p class="text-green-900 dark:text-green-100 text-lg leading-relaxed mb-6">
-						What excites me most about software engineering is the ability to create meaningful impact. For me, great software is more than clean code—it's about building solutions that make people's lives easier, help businesses grow, and deliver exceptional experiences
+						What excites me most about software engineering is the ability to create meaningful impact. For me, great software is more than clean code, it's also about building solutions that make people's lives easier, help businesses grow, and deliver exceptional experiences.
 					</p>
 					<p class="text-green-900 dark:text-green-100 text-lg leading-relaxed mb-6">
-						Outside of work, I'm usually exploring new technologies, tinkering with personal projects, reading about software architecture and AI, watching football, listening to music, or spending time with people I care about. I'm naturally curious, which means I'm almost always learning something new or diving down a rabbit hole about technology, design, business, or how great products are built.
+						Outside of work, I'm usually exploring new technologies, tinkering with personal projects, reading about tech, sci-fi or fantasy, watching football, listening to music, or spending time with people I care about. I'm naturally curious, which means I'm almost always learning something new or diving down a rabbit hole about technology, design, business, or how great products are built.
 					</p>
 					<p class="text-green-900 dark:text-green-100 text-lg leading-relaxed">
-						I believe the best software comes from a balance of technical excellence, empathy, and continuous learning—and that's a mindset I try to bring into everything I build. At my core, I'm someone who loves building, learning, and contributing to meaningful products—one thoughtful solution at a time.
+						I believe the best software comes from a balance of technical excellence, empathy, and continuous learning, and that's a mindset I try to bring into everything I build. At my core, I'm someone who is still becoming, who loves building, learning, and contributing to meaningful products, one thoughtful solution at a time.
 					</p>
 				</div>
 			</div>
@@ -72,7 +72,7 @@
 						Professional Experience
 					</h2>
 					<p class="text-green-700 dark:text-green-400 font-medium mt-2">
-						A chronological timeline of my engineering journey and milestones
+						A timeline of my engineering journey and milestones
 					</p>
 				</div>
 
@@ -91,7 +91,7 @@
 						</div>
 
 						<!-- Timeline node point -->
-						<div class="absolute -left-[11px] top-1.5 w-5 h-5 rounded-full bg-emerald-500 border-4 border-[#DAF1DE] dark:border-[#051F20] shadow-md group-hover:scale-120 group-hover:bg-emerald-400 transition-all duration-300"></div>
+						<div class="absolute -left-[11px] top-1.5 w-5 h-5 rounded-full bg-emerald-500 border-4 border-[#DAF1DE] dark:border-[#051F20] shadow-md group-hover:scale-125 group-hover:bg-emerald-400 transition-all duration-300"></div>
 
 						<!-- Job card -->
 						<div class="bg-white dark:bg-gray-800 rounded-3xl p-6 md:p-8 shadow-md border border-green-50 dark:border-gray-700 group-hover:border-emerald-400 dark:group-hover:border-emerald-500 transition-colors duration-300">
@@ -214,7 +214,7 @@
 </template>
 
 <script setup lang="ts">
-	import { User, GraduationCap, Award, Monitor, Server, Cloud, ShieldCheck, Smartphone, Cpu } from "lucide-vue-next";
+	import { User, GraduationCap, Award, Monitor, Server, Cloud,  Cpu } from "lucide-vue-next";
 	import DotField from "~/components/DotField.vue";
 	import LanyardCard from "~/components/LanyardCard.vue";
 
@@ -251,8 +251,8 @@
 			location: "Abuja, Nigeria",
 			period: "02/2024 – 02/2025",
 			bullets: [
-				"Spearheaded migration from monolithic architecture to microservices, reducing deployment time by 40%.",
-				"Engineered scalable frontend applications using Next.js, improving load time by up to 60%.",
+				"Spearheaded migration from monolithic architecture to micro-frontends and microservices, reducing deployment time by 40%.",
+				"Engineered scalable frontend applications using Next.js and Vue.js, improving load time by up to 60%.",
 				"Designed and implemented CI/CD pipelines (GitHub Actions), reducing downtime and accelerating releases.",
 				"Deployed and managed applications on GCP.",
 				"Integrated analytics tools (Google Analytics, Mixpanel) to improve user engagement.",
@@ -307,7 +307,7 @@
 		{
 			title: "Backend & Database",
 			icon: Server,
-			skills: ["Node.js", "Express.js", "Fastify", "C# (.NET)", "ASP.NET", "REST APIs", "PostgreSQL", "MongoDB", "Prisma", "Supabase", "Firebase"]
+			skills: ["Node.js", "Express.js", "Fastify", "C# (.NET)", "ASP.NET", "Go", "REST APIs", "PostgreSQL", "MongoDB", "Prisma", "Drizzle", "Supabase", "Firebase"]
 		},
 		{
 			title: "Cloud & DevOps",
@@ -317,7 +317,7 @@
 		{
 			title: "Mobile & Advanced",
 			icon: Cpu,
-			skills: ["React Native", "Flutter", "Model Context Protocols (MCP)", "AI-assisted Workflows"]
+			skills: ["React Native", "Flutter", "Progressive Web Apps", "Model Context Protocols (MCP)", "AI-assisted Workflows"]
 		}
 	];
 

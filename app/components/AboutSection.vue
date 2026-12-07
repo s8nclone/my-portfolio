@@ -13,7 +13,7 @@
                     <p
                         class="text-green-700 dark:text-green-300 text-lg mb-6 leading-relaxed"
                     >
-                        I'm a passionate Frontend-focused Software Engineer with over 4
+                        I'm a passionate Software Engineer with over 4
                         years of experience building scalable web
                         applications. I specialize in modern JavaScript
                         frameworks, cloud technologies, and creating
@@ -95,7 +95,7 @@
                             <p
                                 class="text-green-600 dark:text-green-400 text-sm"
                             >
-                                C#, .NET, Node.js, Express, Supabase, PostgreSQL, MySQL, MongoDB, Prisma, Mongoose
+                                C#, .NET, Node.js, Express, PostgreSQL, MySQL, SQLite, MongoDB, Supabase, Firebase, Prisma, Drizzle, Mongoose
                             </p>
                         </div>
                         <div class="card">

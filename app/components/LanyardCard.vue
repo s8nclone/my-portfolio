@@ -7,21 +7,18 @@
     <div
       class="lanyard-container"
       ref="containerRef"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointerleave="onPointerUp"
     >
       <!-- SVG Lanyard String -->
       <svg class="lanyard-string-svg">
         <path
           :d="stringPath"
           fill="none"
-          stroke="url(#string-gradient)"
+          :stroke="`url(#${gradientId})`"
           stroke-width="3"
           stroke-linecap="round"
         />
         <defs>
-          <linearGradient id="string-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient :id="gradientId" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="#10b981" />
             <stop offset="100%" stop-color="#047857" />
           </linearGradient>
@@ -34,8 +31,11 @@
         class="card-wrapper"
         :style="cardStyle"
         @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
         @mouseenter="hovering = true"
-        @mouseleave="hovering = false"
+        @mouseleave="onMouseLeave"
       >
         <!-- Card Shadow (Swaying underneath) -->
         <div class="card-shadow" :style="shadowStyle"></div>
@@ -98,8 +98,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, useId } from "vue";
 import { portrait } from "~/assets/images";
+
+const gradientId = `lanyard-string-gradient-${useId()}`;
 
 // Refs
 const placeholderRef = ref<HTMLElement | null>(null);
@@ -136,6 +138,17 @@ let vrX = 0;
 let vrY = 0;
 const stiffness = 0.08;
 const damping = 0.85;
+const EPSILON = 0.05;
+
+let prefersReducedMotion = false;
+let animationFrame: number | null = null;
+let scrollRafId: number | null = null;
+const layoutTimers: ReturnType<typeof setTimeout>[] = [];
+
+const startPhysics = () => {
+  if (prefersReducedMotion || animationFrame !== null) return;
+  animationFrame = requestAnimationFrame(updatePhysics);
+};
 
 // Function to update placeholder position relative to viewport
 const updatePlaceholderPos = () => {
@@ -150,21 +163,32 @@ const updatePlaceholderPos = () => {
   }
 };
 
+const schedulePlaceholderUpdate = () => {
+  if (scrollRafId !== null) return;
+  scrollRafId = requestAnimationFrame(() => {
+    scrollRafId = null;
+    updatePlaceholderPos();
+  });
+};
+
 // Pointer Down (Grab/Drag start)
 const onPointerDown = (e: PointerEvent) => {
+  if (prefersReducedMotion) return;
   isDragging.value = true;
   startMouseX = e.clientX;
   startMouseY = e.clientY;
   startPosX = posX.value;
   startPosY = posY.value;
-  
+
   if (cardRef.value) {
     cardRef.value.setPointerCapture(e.pointerId);
   }
+  startPhysics();
 };
 
 // Pointer Move (Dragging and Tilt Effect)
 const onPointerMove = (e: PointerEvent) => {
+  if (prefersReducedMotion) return;
   if (isDragging.value) {
     const dx = e.clientX - startMouseX;
     const dy = e.clientY - startMouseY;
@@ -174,15 +198,15 @@ const onPointerMove = (e: PointerEvent) => {
     // Rotate card slightly based on drag speed/angle
     targetRotY.value = Math.min(Math.max(dx * 0.15, -30), 30);
     targetRotX.value = Math.min(Math.max(-dy * 0.15, -30), 30);
-  } else {
+    startPhysics();
+  } else if (hovering.value && cardRef.value) {
     // Standard hover 3D tilt effect
-    if (cardRef.value) {
-      const rect = cardRef.value.getBoundingClientRect();
-      const x = e.clientX - rect.left - rect.width / 2;
-      const y = e.clientY - rect.top - rect.height / 2;
-      targetRotY.value = (x / (rect.width / 2)) * 18;
-      targetRotX.value = -(y / (rect.height / 2)) * 18;
-    }
+    const rect = cardRef.value.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width / 2;
+    const y = e.clientY - rect.top - rect.height / 2;
+    targetRotY.value = (x / (rect.width / 2)) * 18;
+    targetRotX.value = -(y / (rect.height / 2)) * 18;
+    startPhysics();
   }
 };
 
@@ -190,70 +214,103 @@ const onPointerMove = (e: PointerEvent) => {
 const onPointerUp = (e: PointerEvent) => {
   if (isDragging.value) {
     isDragging.value = false;
+    if (cardRef.value && cardRef.value.hasPointerCapture?.(e.pointerId)) {
+      cardRef.value.releasePointerCapture(e.pointerId);
+    }
     targetX.value = 0;
     targetY.value = 0;
     targetRotX.value = 0;
     targetRotY.value = 0;
+    startPhysics();
   } else if (!hovering.value) {
     targetRotX.value = 0;
     targetRotY.value = 0;
+    startPhysics();
   }
 };
 
-// Sway physics loop
-let animationFrame: number | null = null;
+const onMouseLeave = () => {
+  hovering.value = false;
+  if (!isDragging.value) {
+    targetRotX.value = 0;
+    targetRotY.value = 0;
+    startPhysics();
+  }
+};
+
+// Demand-driven sway physics loop (sleeps when settled)
 const updatePhysics = () => {
   if (!isDragging.value) {
     // Spring simulation back to base center position (0, 0)
     const ax = (0 - posX.value) * stiffness;
     const ay = (0 - posY.value) * stiffness;
-    vx += ax;
-    vy += ay;
-    vx *= damping;
-    vy *= damping;
+    vx = (vx + ax) * damping;
+    vy = (vy + ay) * damping;
     posX.value += vx;
     posY.value += vy;
 
-    // Spring simulation back to neutral rotation (0, 0)
+    // Spring simulation back to target rotation
     const arX = (targetRotX.value - rotX.value) * stiffness;
     const arY = (targetRotY.value - rotY.value) * stiffness;
-    vrX += arX;
-    vrY += arY;
-    vrX *= damping;
-    vrY *= damping;
+    vrX = (vrX + arX) * damping;
+    vrY = (vrY + arY) * damping;
     rotX.value += vrX;
     rotY.value += vrY;
+
+    const settled =
+      Math.abs(posX.value) < EPSILON &&
+      Math.abs(posY.value) < EPSILON &&
+      Math.abs(vx) < EPSILON &&
+      Math.abs(vy) < EPSILON &&
+      Math.abs(targetRotX.value - rotX.value) < EPSILON &&
+      Math.abs(targetRotY.value - rotY.value) < EPSILON &&
+      Math.abs(vrX) < EPSILON &&
+      Math.abs(vrY) < EPSILON;
+
+    if (settled) {
+      posX.value = 0;
+      posY.value = 0;
+      rotX.value = targetRotX.value;
+      rotY.value = targetRotY.value;
+      vx = vy = vrX = vrY = 0;
+      animationFrame = null;
+      return;
+    }
   } else {
     // Smooth interpolation towards target drag position
     posX.value += (targetX.value - posX.value) * 0.25;
     posY.value += (targetY.value - posY.value) * 0.25;
     rotX.value += (targetRotX.value - rotX.value) * 0.25;
     rotY.value += (targetRotY.value - rotY.value) * 0.25;
-    updatePlaceholderPos();
   }
 
   animationFrame = requestAnimationFrame(updatePhysics);
 };
 
 onMounted(() => {
+  if (typeof window !== "undefined") {
+    prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
   updatePlaceholderPos();
-  updatePhysics();
 
   if (typeof window !== "undefined") {
-    window.addEventListener("resize", updatePlaceholderPos);
-    window.addEventListener("scroll", updatePlaceholderPos, { passive: true });
-    
+    window.addEventListener("resize", schedulePlaceholderUpdate, { passive: true });
+    window.addEventListener("scroll", schedulePlaceholderUpdate, { passive: true });
+
     // Extra checks for layout shift handling
-    setTimeout(updatePlaceholderPos, 100);
-    setTimeout(updatePlaceholderPos, 500);
+    layoutTimers.push(setTimeout(updatePlaceholderPos, 100));
+    layoutTimers.push(setTimeout(updatePlaceholderPos, 500));
   }
 });
 
 onUnmounted(() => {
-  if (animationFrame) cancelAnimationFrame(animationFrame);
+  if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+  if (scrollRafId !== null) cancelAnimationFrame(scrollRafId);
+  layoutTimers.forEach(clearTimeout);
+  layoutTimers.length = 0;
   if (typeof window !== "undefined") {
-    window.removeEventListener("resize", updatePlaceholderPos);
-    window.removeEventListener("scroll", updatePlaceholderPos);
+    window.removeEventListener("resize", schedulePlaceholderUpdate);
+    window.removeEventListener("scroll", schedulePlaceholderUpdate);
   }
 });
 

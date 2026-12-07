@@ -387,10 +387,9 @@
     } from "lucide-vue-next";
     import DotField from "~/components/DotField.vue";
     import { useDevToArticles } from "~/composables/useDevToArticles";
+    import { formatDate } from "~/utils/date";
 
-    const DEV_TO_USERNAME = "technvernacular";
-
-    const { articles, loading, error, refresh } = useDevToArticles(DEV_TO_USERNAME);
+    const { articles, loading, error, refresh } = useDevToArticles();
 
     // Search, Filter & Sort State
     const searchQuery = ref("");
@@ -478,14 +477,6 @@
         if (variant === "spotlight") return "h-60 sm:h-72";
         if (variant === "editorial") return "h-40 sm:h-44";
         return index % 2 === 0 ? "h-52" : "h-44";
-    };
-
-    const formatDate = (isoString: string): string => {
-        return new Date(isoString).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
     };
 
     useHead({

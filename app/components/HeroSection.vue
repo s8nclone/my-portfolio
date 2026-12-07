@@ -1,5 +1,5 @@
 <template>
-    <section class="hero-section min-h-screen flex items-center relative px-4 md:px-10 overflow-x-hidden rounded-b-[4rem]">
+    <section ref="heroRef" class="hero-section min-h-screen flex items-center relative px-4 md:px-10 overflow-x-hidden rounded-b-[4rem]">
         <!-- Animated Background DotField -->
         <div class="absolute inset-0 z-0 opacity-80">
             <DotField
@@ -68,33 +68,16 @@
 </template>
 
 <script setup lang="ts">
-    import { onMounted, onBeforeUnmount, nextTick } from "vue";
+    import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
     import gsap from "gsap";
     import { ScrollTrigger } from "gsap/ScrollTrigger";
     import SplitText from "gsap/SplitText";
     import DotField from "~/components/DotField.vue";
+    import { horizontalLoop, type HorizontalLoopTimeline } from "~/utils/horizontalLoop";
 
     // Register plugins (SSR-safe)
     if (typeof window !== "undefined") {
         gsap.registerPlugin(ScrollTrigger, SplitText);
-    }
-
-    // ---- Types ----
-    interface HorizontalLoopConfig {
-        repeat?: number;
-        paused?: boolean;
-        speed?: number;
-        snap?: boolean | number;
-        paddingRight?: number;
-        reversed?: boolean;
-    }
-
-    interface HorizontalLoopTimeline extends gsap.core.Timeline {
-        next: (vars?: gsap.TweenVars) => gsap.core.Tween;
-        previous: (vars?: gsap.TweenVars) => gsap.core.Tween;
-        current: () => number;
-        toIndex: (index: number, vars?: gsap.TweenVars) => gsap.core.Tween;
-        times: number[];
     }
 
     interface RotatingHeader extends HTMLElement {
@@ -104,140 +87,8 @@
         currentIndex?: number;
     }
 
-    // ---- horizontalLoop helper ----
-    function horizontalLoop(
-        items: HTMLElement[],
-        config: HorizontalLoopConfig = {}
-    ): HorizontalLoopTimeline {
-        const tl = gsap.timeline({
-            repeat: config.repeat ?? -1,
-            paused: config.paused ?? false,
-            defaults: { ease: "none" },
-            onReverseComplete: () => {
-                tl.totalTime(tl.rawTime() + tl.duration() * 100);
-            },
-        }) as HorizontalLoopTimeline;
-
-        if (!items.length) return tl;
-
-        const length = items.length;
-        const times: number[] = [];
-        const widths: number[] = [];
-        const xPercents: number[] = [];
-        const startX = items[0]!.offsetLeft;
-        const pixelsPerSecond = (config.speed || 1) * 100;
-        let curIndex = 0;
-
-        const snap =
-            config.snap === false
-                ? (v: number) => v
-                : typeof config.snap === "number"
-                ? gsap.utils.snap(config.snap)
-                : gsap.utils.snap(1);
-
-        gsap.set(items, {
-            xPercent: (i, el) => {
-                const w = (widths[i] = parseFloat(
-                    gsap.getProperty(el, "width", "px") as string
-                ));
-                xPercents[i] = snap(
-                    (parseFloat(gsap.getProperty(el, "x", "px") as string) / w) *
-                        100 +
-                        (gsap.getProperty(el, "xPercent") as number)
-                );
-                return xPercents[i];
-            },
-        });
-
-        gsap.set(items, { x: 0 });
-
-        const last = items[length - 1]!;
-        const totalWidth =
-            last.offsetLeft +
-            (xPercents[length - 1]! / 100) * widths[length - 1]! -
-            startX +
-            last.offsetWidth * (gsap.getProperty(last, "scaleX") as number) +
-            (config.paddingRight || 0);
-
-        for (let i = 0; i < length; i++) {
-            const item = items[i]!;
-            const curX = (xPercents[i]! / 100) * widths[i]!;
-            const distanceToStart = item.offsetLeft + curX - startX;
-            const distanceToLoop =
-                distanceToStart +
-                widths[i]! * (gsap.getProperty(item, "scaleX") as number);
-
-            tl.to(
-                item,
-                {
-                    xPercent: snap(((curX - distanceToLoop) / widths[i]!) * 100),
-                    duration: distanceToLoop / pixelsPerSecond,
-                },
-                0
-            )
-                .fromTo(
-                    item,
-                    {
-                        xPercent: snap(
-                            ((curX - distanceToLoop + totalWidth) / widths[i]!) *
-                                100
-                        ),
-                    },
-                    {
-                        xPercent: xPercents[i],
-                        duration:
-                            (curX - distanceToLoop + totalWidth - curX) /
-                            pixelsPerSecond,
-                        immediateRender: false,
-                    },
-                    distanceToLoop / pixelsPerSecond
-                )
-                .add("label" + i, distanceToStart / pixelsPerSecond);
-
-            times[i] = distanceToStart / pixelsPerSecond;
-        }
-
-        function toIndex(index: number, vars?: gsap.TweenVars) {
-            vars = vars || {};
-            if (Math.abs(index - curIndex) > length / 2)
-                index += index > curIndex ? -length : length;
-
-            const newIndex = gsap.utils.wrap(0, length, index);
-            let time = times[newIndex];
-
-            if (time! > tl.time() !== index > curIndex) {
-                vars.modifiers = { time: gsap.utils.wrap(0, tl.duration()) };
-                time! += tl.duration() * (index > curIndex ? 1 : -1);
-            }
-
-            curIndex = newIndex;
-            vars.overwrite = true;
-
-            return tl.tweenTo(time!, vars);
-        }
-
-        tl.next = (vars) => toIndex(curIndex + 1, vars);
-        tl.previous = (vars) => toIndex(curIndex - 1, vars);
-        tl.current = () => curIndex;
-        tl.toIndex = (index, vars) => toIndex(index, vars);
-        tl.times = times;
-
-        tl.progress(1, true).progress(0, true);
-
-        if (config.reversed) {
-            tl.vars.onReverseComplete?.();
-            tl.reverse();
-        }
-
-        return tl;
-    }
-
     // ---- createHeaderAnimation ----
-    function createHeaderAnimation(
-        header: RotatingHeader,
-        originalH3: HTMLElement,
-        cloneH3: HTMLElement
-    ): gsap.core.Timeline {
+    function createHeaderAnimation(header: RotatingHeader): gsap.core.Timeline {
         const duration = 0.4;
         const staggerConfig = {
             each: 0.03,
@@ -289,19 +140,43 @@
     }
 
     // ---- State ----
+    const heroRef = ref<HTMLElement | null>(null);
     const headerIntervals: number[] = [];
+    const trackedHeaders: RotatingHeader[] = [];
     let heroCtx: gsap.Context | null = null;
+    let htl: HorizontalLoopTimeline | null = null;
+    let visibilityObserver: IntersectionObserver | null = null;
+    let isHeroVisible = true;
 
     // ---- Mount ----
     onMounted(async () => {
         await nextTick();
         if (typeof window === "undefined") return;
 
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (prefersReducedMotion) return;
+
+        if ("IntersectionObserver" in window && heroRef.value) {
+            visibilityObserver = new IntersectionObserver(
+                (entries) => {
+                    const entry = entries[0];
+                    if (!entry) return;
+                    isHeroVisible = entry.isIntersecting;
+                    if (htl) {
+                        if (isHeroVisible) htl.play();
+                        else htl.pause();
+                    }
+                },
+                { threshold: 0 }
+            );
+            visibilityObserver.observe(heroRef.value);
+        }
+
         heroCtx = gsap.context(() => {
             // 1) Horizontal loop + ScrollTrigger
             const scrollingText = gsap.utils.toArray<HTMLElement>(".rail h2");
             if (scrollingText.length > 0) {
-                const htl = horizontalLoop(scrollingText, { repeat: -1, speed: 1.2 });
+                htl = horizontalLoop(scrollingText, { repeat: -1, speed: 1.2 });
 
                 let speedTween: gsap.core.Timeline | null = null;
 
@@ -311,6 +186,7 @@
                     end: "bottom top",
                     markers: false,
                     onUpdate: (self) => {
+                        if (!htl) return;
                         if (speedTween) speedTween.kill();
 
                         speedTween = gsap
@@ -329,7 +205,6 @@
             const rotatingHeaders =
                 document.querySelectorAll<RotatingHeader>(".rotatingHeader");
 
-            // Define word lists for each header
             const wordLists = [
                 ["Research", "Analyze", "Discover", "Explore"],
                 ["Build", "Create", "Design", "Develop"],
@@ -345,19 +220,18 @@
                     return;
                 }
 
-                // Setup container styles
+                trackedHeaders.push(header);
+
                 gsap.set(header, {
                     position: "relative",
                     display: "inline-block",
                     overflow: "hidden",
                 });
 
-                // Store word list
                 const currentText = originalH3.textContent ?? "Word";
                 header.words = wordLists[idx] || [currentText];
                 header.currentIndex = 0;
 
-                // Create clone element
                 const cloneH3 = originalH3.cloneNode(true) as HTMLElement;
                 header.appendChild(cloneH3);
                 gsap.set(cloneH3, {
@@ -367,22 +241,20 @@
                     width: "100%",
                 });
 
-                // Initialize SplitText
                 header.originalSplit = new SplitText(originalH3, { type: "chars" });
                 header.cloneSplit = new SplitText(cloneH3, { type: "chars" });
 
-                // Set initial states
                 gsap.set(header.cloneSplit.chars as any, {
                     rotationX: -90,
                     opacity: 0,
                 });
 
-                // --- Define the rotation behavior ---
                 const rotate = () => {
+                    if (!isHeroVisible || document.hidden) return;
+
                     const nextIndex = (header.currentIndex! + 1) % header.words!.length;
                     const nextWord = (header.words![nextIndex] ?? "") + " .";
 
-                    // Recreate splits for clone (revert first!)
                     header.cloneSplit?.revert();
                     cloneH3.textContent = nextWord;
                     header.cloneSplit = new SplitText(cloneH3, { type: "chars" });
@@ -391,11 +263,9 @@
                         opacity: 0,
                     });
 
-                    // Build a fresh timeline each time (fixes the "runs once" bug)
-                    const tl = createHeaderAnimation(header, originalH3, cloneH3);
+                    const tl = createHeaderAnimation(header);
                     tl.play();
 
-                    // After animation completes, swap texts
                     tl.eventCallback("onComplete", () => {
                         header.originalSplit?.revert();
                         originalH3.textContent = nextWord;
@@ -407,12 +277,10 @@
                             opacity: 1,
                         });
 
-                        // Update current index
                         header.currentIndex = nextIndex;
                     });
                 };
 
-                // Start cycling
                 gsap.delayedCall(1.5, () => {
                     rotate();
                     const id = window.setInterval(rotate, 3000);
@@ -426,6 +294,15 @@
     onBeforeUnmount(() => {
         headerIntervals.forEach(clearInterval);
         headerIntervals.length = 0;
+        trackedHeaders.forEach((h) => {
+            h.originalSplit?.revert();
+            h.cloneSplit?.revert();
+        });
+        trackedHeaders.length = 0;
+        visibilityObserver?.disconnect();
+        visibilityObserver = null;
+        htl?.cleanup();
+        htl = null;
         if (heroCtx) {
             heroCtx.revert();
             heroCtx = null;

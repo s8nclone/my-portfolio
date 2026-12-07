@@ -1,7 +1,11 @@
 import nodemailer from "nodemailer";
 import escapeHtml from "escape-html";
 
+const stripHeaderNewlines = (val: string) => val.replace(/[\r\n]+/g, " ").trim();
+
 export default defineEventHandler(async (event) => {
+	enforceRateLimit(event, { key: "contact", limit: 5, windowMs: 60_000 });
+
 	const body = await readBody(event);
 
 	if (!body) {
@@ -50,10 +54,14 @@ export default defineEventHandler(async (event) => {
         });
     }
 
-	const trimmedName = escapeHtml(name.trim());
-	const trimmedEmail = escapeHtml(email.trim());
-	const trimmedSubject = typeof subject === "string" ? escapeHtml(subject.trim()) : "";
-	const trimmedMessage = escapeHtml(message.trim());
+	const rawName = stripHeaderNewlines(name);
+	const rawEmail = stripHeaderNewlines(email);
+	const rawSubject = typeof subject === "string" ? stripHeaderNewlines(subject) : "";
+	const rawMessage = message.trim();
+
+	const safeHtmlName = escapeHtml(rawName);
+	const safeHtmlEmail = escapeHtml(rawEmail);
+	const safeHtmlMessage = escapeHtml(rawMessage);
 
 
 	// Dispatching
@@ -79,17 +87,17 @@ export default defineEventHandler(async (event) => {
 
 			await transporter.sendMail({
 				from: `"Portfolio Contact" <${user}>`,
-                replyTo: trimmedEmail,
+                replyTo: rawEmail,
 				to: receiver,
-				subject: trimmedSubject || `Portfolio Message from ${trimmedName}`,
-				text: `Name: ${trimmedName}\nEmail: ${trimmedEmail}\n\nMessage:\n${trimmedMessage}`,
+				subject: rawSubject || `Portfolio Message from ${rawName}`,
+				text: `Name: ${rawName}\nEmail: ${rawEmail}\n\nMessage:\n${rawMessage}`,
 				html: `
                     <div style="font-family: sans-serif; padding: 20px; color: #333; max-width: 600px; border: 1px solid #e2e8f0; border-radius: 12px;">
                         <h2 style="color: #235347; border-bottom: 2px solid #235347; padding-bottom: 8px;">New Contact Form Message</h2>
-                        <p><strong>Name:</strong> ${trimmedName}</p>
-                        <p><strong>Email:</strong> <a href="mailto:${trimmedEmail}">${trimmedEmail}</a></p>
+                        <p><strong>Name:</strong> ${safeHtmlName}</p>
+                        <p><strong>Email:</strong> <a href="mailto:${safeHtmlEmail}">${safeHtmlEmail}</a></p>
                         <p><strong>Message:</strong></p>
-                        <blockquote style="background: #f7fafc; padding: 15px; border-left: 4px solid #235347; margin: 0; white-space: pre-wrap;">${trimmedMessage}</blockquote>
+                        <blockquote style="background: #f7fafc; padding: 15px; border-left: 4px solid #235347; margin: 0; white-space: pre-wrap;">${safeHtmlMessage}</blockquote>
                         <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
                         <p style="font-size: 0.875rem; color: #718096;">Sent from your Portfolio contact form.</p>
                     </div>
@@ -104,7 +112,7 @@ export default defineEventHandler(async (event) => {
 			console.error("SMTP sending error:", error);
 			throw createError({
 				statusCode: 500,
-				statusMessage: `Failed to send email. Error: ${error.message || "SMTP Configuration Issue"}`,
+				statusMessage: "Failed to send email. Please try again later.",
 			});
 		}
 	} else {
@@ -121,9 +129,9 @@ export default defineEventHandler(async (event) => {
 			"\x1b[36m%s\x1b[0m",
 			"==================================================",
 		);
-		console.log(`\x1b[1mName:\x1b[0m    ${trimmedName}`);
-		console.log(`\x1b[1mEmail:\x1b[0m   ${trimmedEmail}`);
-		console.log(`\x1b[1mMessage:\x1b[0m\n${trimmedMessage}`);
+		console.log(`\x1b[1mName:\x1b[0m    ${rawName}`);
+		console.log(`\x1b[1mEmail:\x1b[0m   ${rawEmail}`);
+		console.log(`\x1b[1mMessage:\x1b[0m\n${rawMessage}`);
 		console.log(
 			"\x1b[36m%s\x1b[0m",
 			"==================================================",

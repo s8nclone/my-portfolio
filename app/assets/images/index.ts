@@ -1,11 +1,13 @@
 export { default as amala } from "./amala-ss.png";
 export { default as golux } from "./golux-ss.png";
-export { default as transactease } from "./transactease-ss.png";
-export { default as eagleview } from "./eagleview-ss.png";
+export { default as transactease } from "./transactease-ss.jpg";
 export { default as prioclenTech } from "./prioclen-tech-ss.png";
 export { default as teeketing } from "./teeketing.png";
-export { default as jam4me } from "./jam4me-ss.png";
-export { default as jkbofx } from "./jkbofx-ss.png";
 export { default as goluxAdmin } from "./golux-admin-ss.png";
 export { default as greenfield } from "./greenfield-portal.png";
 export { default as portrait } from "./portrait.jpg";
+export { default as capefarms } from "./capefarms-ss.jpg";
+export { default as farmx } from "./farmx-ss.jpg";
+export { default as urlShortener } from "./url-shortener-ss.png";
+export { default as markdownNotesApi } from "./markdown-notes-api-ss.png";
+export { default as expenseTrackerApi } from "./expense-tracker-api-ss.png";

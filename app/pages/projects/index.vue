@@ -97,7 +97,7 @@
     import gsap from "gsap";
     import { ScrollTrigger } from "gsap/ScrollTrigger";
     import DotField from "~/components/DotField.vue";
-    import projectsData from "@@/public/projects.json";
+    import projectsData from "~/data/projects";
 
     const activeFilter = ref("All");
 

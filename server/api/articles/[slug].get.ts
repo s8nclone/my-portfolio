@@ -1,7 +1,9 @@
 export default defineEventHandler(async (event) => {
+    enforceRateLimit(event, { key: "article-slug", limit: 30, windowMs: 60_000 });
+
     const slug = getRouterParam(event, "slug");
-    const query = getQuery(event);
-    const username = (query.username as string) || "technvernacular";
+    const config = useRuntimeConfig(event);
+    const username = config.devToUsername || "technvernacular";
 
     if (!slug) {
         throw createError({
@@ -11,9 +13,12 @@ export default defineEventHandler(async (event) => {
     }
 
     try {
-        const article = await $fetch(
+        const article = await $fetch<Record<string, any>>(
             `https://dev.to/api/articles/${encodeURIComponent(username)}/${encodeURIComponent(slug)}`
         );
+        if (article && typeof article.body_html === "string") {
+            article.body_html = sanitizeDevToHtml(article.body_html);
+        }
         setHeader(event, "Cache-Control", "public, max-age=300, s-maxage=600, stale-while-revalidate=3600");
         return article;
     } catch (error: any) {

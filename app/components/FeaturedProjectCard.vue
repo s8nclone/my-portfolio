@@ -22,11 +22,11 @@
                 <!-- Overlay background -->
                 <div class="absolute inset-0 bg-green-900/20"></div>
                 
-                <!-- Text content overlay - hidden by default, shown on hover/focus -->
+                <!-- Text content overlay - always visible on touch/mobile, shown on hover/focus on desktop -->
                 <div
-                    class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 flex flex-col justify-end items-end p-8"
+                    class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/70 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-300 flex flex-col justify-end items-end p-6 md:p-8"
                 >
-                    <div class="space-y-4 transform translate-y-4 group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-300">
+                    <div class="space-y-4 transform translate-y-0 md:translate-y-4 md:group-hover:translate-y-0 md:group-focus-within:translate-y-0 transition-transform duration-300">
                         <h3
                             class="text-3xl font-bold text-green-200"
                         >
@@ -64,16 +64,17 @@
 <script setup lang="ts">
     import { ArrowRight } from "lucide-vue-next";
     import * as _images from '~/assets/images';
-    const images = _images as Record<string, any>;
+    import type { Project } from '~/types';
 
-    defineProps({
-        project: {
-            type: Object,
-            required: true,
-        },
-        reverse: {
-            type: Boolean,
-            default: false,
-        },
-    });
+    const images = _images as Record<string, string>;
+
+    withDefaults(
+        defineProps<{
+            project: Pick<Project, "slug" | "title" | "description" | "image" | "technologies">;
+            reverse?: boolean;
+        }>(),
+        {
+            reverse: false,
+        }
+    );
 </script>

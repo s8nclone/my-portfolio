@@ -249,7 +249,13 @@
             >
                 <div class="animate-fade-in-right">
                     <div class="relative overflow-hidden rounded-xl">
-                        <iframe :src="project.liveUrl" class="h-[70dvh] w-full border rounded-xl shadow-green-400 shadow-3xl" title="portfolio website">
+                        <iframe
+                            :src="project.liveUrl"
+                            :title="`${project.title} live preview`"
+                            loading="lazy"
+                            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                            class="h-[70dvh] w-full border rounded-xl shadow-2xl shadow-green-400/20"
+                        >
                         </iframe>
                     </div>
                 </div>
@@ -279,48 +285,15 @@
 
 <script setup lang="ts">
     import { ArrowLeft, ExternalLink, Github } from "lucide-vue-next";
-    import projectsData from "@@/public/projects.json";
+    import projectsData from "~/data/projects";
     import * as _images from '~/assets/images';
     import DotField from "~/components/DotField.vue";
-    const images = _images as Record<string, any>;
+    const images = _images as Record<string, string>;
 
     const route = useRoute();
     const slug = route.params.slug as string;
 
-
-    interface SubProject {
-        name: string;
-        type: string;
-        description: string;
-        image?: string;
-    }
-
-    interface TechStackCategory {
-        name: string;
-        items: string[];
-    }
-
-    interface Project {
-        title: string;
-        description: string;
-        image: string;
-        technologies: string[];
-        category: string | string[];
-        duration: string;
-        teamSize: string;
-        role: string;
-        liveUrl: string;
-        githubUrl: string;
-        overview: string;
-        subProjects?: SubProject[];
-        features: string[];
-        implementation: string;
-        challenges: string;
-        techStack: TechStackCategory[];
-        allowIframe?: boolean;
-    }
-
-    const project = computed(() => projectsData[slug as keyof typeof projectsData] as unknown as Project);
+    const project = computed(() => projectsData[slug]);
 
     useHead(() => ({
         title: project.value

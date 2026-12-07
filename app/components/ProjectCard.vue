@@ -111,16 +111,17 @@
 <script setup lang="ts">
     import { ArrowRight } from "lucide-vue-next";
     import * as _images from '~/assets/images';
-    const images = _images as Record<string, any>;
+    import type { Project } from '~/types';
 
-    defineProps({
-        project: {
-            type: Object,
-            required: true,
-        },
-        reverse: {
-            type: Boolean,
-            default: false,
-        },
-    });
+    const images = _images as Record<string, string>;
+
+    withDefaults(
+        defineProps<{
+            project: Pick<Project, "slug" | "title" | "description" | "image" | "technologies">;
+            reverse?: boolean;
+        }>(),
+        {
+            reverse: false,
+        }
+    );
 </script>

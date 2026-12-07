@@ -193,7 +193,7 @@
         {
             icon: MapIcon,
             label: "Address",
-            value: "Lagos, Nigeria",
+            value: "Nigeria",
         },
         {
             icon: PhoneCall,

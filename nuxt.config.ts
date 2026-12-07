@@ -2,15 +2,10 @@
 export default defineNuxtConfig({
 	compatibilityDate: "2025-08-05",
 	devtools: { enabled: true },
-	routeRules: {
-		"/api/**": {
-			security: {
-				rateLimiter: {
-					tokensPerInterval: 5,
-					interval: 30000,
-					headers: true,
-				},
-			},
+	runtimeConfig: {
+		devToUsername: process.env.DEV_TO_USERNAME || "technvernacular",
+		public: {
+			devToUsername: process.env.DEV_TO_USERNAME || "technvernacular",
 		},
 	},
 	typescript: {
@@ -22,7 +17,6 @@ export default defineNuxtConfig({
 		"@vueuse/nuxt",
 		"@nuxtjs/color-mode",
 		"@nuxtjs/google-fonts",
-		"motion-v/nuxt",
 		"@nuxt/test-utils/module",
 		"@vercel/analytics",
 		"@vercel/speed-insights"
@@ -31,9 +25,12 @@ export default defineNuxtConfig({
 		classSuffix: "",
 	},
 	googleFonts: {
+		display: "swap",
 		families: {
 			Inter: [300, 400, 500, 600, 700],
 			"JetBrains Mono": [400, 500],
+			"Saira Extra Condensed": [800],
+			Staatliches: [400],
 		},
 	},
 	css: ["~/assets/css/main.css"],

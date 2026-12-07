@@ -138,16 +138,7 @@
 <script setup lang="ts">
     import { Calendar, Clock, ArrowRight, BookOpen, AlertCircle, RefreshCw, Heart } from "lucide-vue-next";
     import { useRecentDevToArticles } from "~/composables/useDevToArticles";
+    import { formatDate } from "~/utils/date";
 
-    const DEV_TO_USERNAME = "technvernacular";
-
-    const { articles, loading, error, refresh } = useRecentDevToArticles(DEV_TO_USERNAME, 3);
-
-    const formatDate = (isoString: string): string => {
-        return new Date(isoString).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
-    };
+    const { articles, loading, error, refresh } = useRecentDevToArticles(undefined, 3);
 </script>

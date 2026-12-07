@@ -18,11 +18,11 @@
                 </p>
             </div>
 
-            <!-- Horizontal scrolling container for large screens -->
-            <div id="featured-projects" class="h-[85dvh] mb-12 relative overflow-hidden">
+            <!-- Horizontal scrolling container for medium/large screens -->
+            <div id="featured-projects" ref="projectsSectionRef" class="hidden md:block h-[85dvh] mb-12 relative overflow-hidden">
                 <div
                     ref="projectsContainer"
-                    class="flex gap-8 will-change-transform transition-transform duration-100"
+                    class="flex gap-8 will-change-transform"
                 >
                     <FeaturedProjectCard
                         v-for="(project, index) in featuredProjects"
@@ -34,7 +34,15 @@
                 </div>
             </div>
 
-            <!-- Regular grid for smaller screens -->
+            <!-- Regular stacked grid for smaller screens -->
+            <div class="grid grid-cols-1 gap-6 mb-12 md:hidden">
+                <FeaturedProjectCard
+                    v-for="project in featuredProjects"
+                    :key="project.slug"
+                    :project="project"
+                />
+            </div>
+
             <div class="text-center animate-fade-in-up">
                 <NuxtLink to="/projects" class="btn-primary">
                     View All Projects
@@ -45,53 +53,60 @@
 </template>
 
 <script setup lang="ts">
+    import { ref, onMounted, onUnmounted } from "vue";
     import { gsap } from "gsap";
     import { ScrollTrigger } from "gsap/ScrollTrigger";
+    import projectsData from '~/data/projects';
 
-    const projectsContainer = ref(null);
-    let scrollTriggerInstance: globalThis.ScrollTrigger | null = null;
+    const projectsSectionRef = ref<HTMLElement | null>(null);
+    const projectsContainer = ref<HTMLElement | null>(null);
+    let mm: gsap.MatchMedia | null = null;
 
-    import projectsData from '@@/public/projects.json';
-
-    const featuredSlugs: Array<keyof typeof projectsData> = ["amalacloud", "teeketing", "transactease", "greenfield-university-portal"];
-    const featuredProjects = featuredSlugs.map(slug => ({
-        ...projectsData[slug],
-        slug
-    }));
+    const featuredSlugs = ["the-cape-farms", "farmx", "teeketing", "greenfield-university-portal"];
+    const featuredProjects = featuredSlugs
+        .filter((slug) => Boolean(projectsData[slug]))
+        .map(slug => ({
+            ...projectsData[slug]!,
+            slug
+        }));
 
     onMounted(() => {
-        if (import.meta.client) {
-            gsap.registerPlugin(ScrollTrigger);
+        if (!import.meta.client) return;
+        gsap.registerPlugin(ScrollTrigger);
 
-            const projectsSection = document.getElementById("featured-projects");
-            const projectsContainerEl = projectsContainer.value;
+        const projectsSection = projectsSectionRef.value;
+        const projectsContainerEl = projectsContainer.value;
 
-            if (projectsSection && projectsContainerEl) {
-                scrollTriggerInstance = ScrollTrigger.create({
-                    trigger: projectsSection,
-                    start: "top 20%",
-                    end: () => `+=${window.innerHeight * 2}`,
-                    pin: true,
-                    scrub: 1,
-                    onUpdate: (self) => {
-                        const progress = self.progress;
-                        const cardWidth = window.innerWidth * 0.80 + 32; // 70vw + gap
-                        const maxScroll = (featuredProjects.length - 0.3) * cardWidth;
+        if (!projectsSection || !projectsContainerEl) return;
 
-                        if (projectsContainerEl) {
-                            gsap.set(projectsContainerEl, {
-                                x: -progress * maxScroll,
-                            });
-                        }
-                    },
-                });
-            }
-        }
+        mm = gsap.matchMedia();
+        mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+            const getMaxScroll = () =>
+                Math.max(0, projectsContainerEl.scrollWidth - projectsSection.clientWidth);
+
+            const st = ScrollTrigger.create({
+                trigger: projectsSection,
+                start: "top 20%",
+                end: () => `+=${Math.max(window.innerHeight * 1.5, getMaxScroll())}`,
+                pin: true,
+                scrub: 1,
+                invalidateOnRefresh: true,
+                onUpdate: (self) => {
+                    gsap.set(projectsContainerEl, {
+                        x: -self.progress * getMaxScroll(),
+                    });
+                },
+            });
+
+            return () => {
+                st.kill();
+                gsap.set(projectsContainerEl, { clearProps: "x" });
+            };
+        });
     });
 
     onUnmounted(() => {
-        if (scrollTriggerInstance) {
-            scrollTriggerInstance.kill();
-        }
+        mm?.revert();
+        mm = null;
     });
 </script>

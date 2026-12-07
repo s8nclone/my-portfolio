@@ -51,19 +51,11 @@
 
 <script setup lang="ts">
     import type { DevToComment } from "~/types";
+    import { formatDate } from "~/utils/date";
 
     defineProps<{
         comment: DevToComment;
     }>();
-
-    const formatDate = (isoString: string): string => {
-        if (!isoString) return "";
-        return new Date(isoString).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
-    };
 </script>
 
 <style scoped>
